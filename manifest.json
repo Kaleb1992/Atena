@@ -1,0 +1,10 @@
+{
+  "name": "ATENA",
+  "short_name": "ATENA",
+  "display": "standalone",
+  "background_color": "#050A1A",
+  "theme_color": "#050A1A",
+  "icons": [
+    { "src": "https://cdn-icons-png.flaticon.com/512/4712/4712107.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

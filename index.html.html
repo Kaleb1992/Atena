@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATENA - Assistente Pessoal</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050A1A">
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{margin:0;background:#050A1A;color:#EAF0FF;display:flex;height:100vh}
+aside{width:280px;background:#08122E;border-right:1px solid #C9A22733;padding:18px;display:flex;flex-direction:column;gap:16px}
+.logo{font-size:26px;letter-spacing:4px;color:#C9A227;font-weight:800}
+.logo span{color:#fff;font-weight:300;font-size:13px;letter-spacing:2px;display:block}
+.card{background:#0E1A3D;border:1px solid #ffffff14;border-radius:16px;padding:14px}
+.card h3{margin:0 0 8px;font-size:13px;color:#C9A227;text-transform:uppercase;letter-spacing:1px}
+input,textarea,select{width:100%;background:#050A1A;border:1px solid #ffffff22;color:#fff;border-radius:10px;padding:10px;outline:none;margin-top:6px}
+button{background:linear-gradient(90deg,#C9A227,#F5D67B);border:none;color:#08122E;font-weight:800;padding:10px 14px;border-radius:10px;cursor:pointer}
+main{flex:1;display:flex;flex-direction:column}
+header{padding:14px 20px;border-bottom:1px solid #ffffff14;display:flex;justify-content:space-between;align-items:center}
+header b{color:#F5D67B}
+#chat{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:80%;padding:12px 14px;border-radius:16px;line-height:1.5;font-size:15px}
+.user{align-self:flex-end;background:#C9A227;color:#08122E}
+.ai{align-self:flex-start;background:#13244F;border:1px solid #C9A22733}
+.small{font-size:12px;opacity:.7;margin-top:4px}
+#composer{padding:14px;display:flex;gap:10px;border-top:1px solid #ffffff14}
+#composer input{flex:1;margin:0}
+.task{display:flex;justify-content:space-between;background:#050A1A;padding:8px 10px;border-radius:10px;margin-top:6px;font-size:14px}
+@media(max-width:800px){aside{display:none} aside.open{display:flex;position:fixed;z-index:10;height:100vh}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="logo">ATENA<span>ASSISTENTE PESSOAL</span></div>
+  <div class="card">
+    <h3>🔑 Chave Gemini (opcional)</h3>
+    <input id="apiKey" placeholder="Cole sua chave do Google AI Studio" type="password">
+    <p class="small">Sem chave, uso modo local inteligente. Com chave, viro IA completa.</p>
+  </div>
+  <div class="card">
+    <h3>🧠 Minha Memória</h3>
+    <textarea id="memoria" rows="4" placeholder="Ex: Gosto de estudar à noite, tenho prova de História sexta..."></textarea>
+    <button onclick="salvarMemoria()" style="width:100%;margin-top:8px">Salvar Memória</button>
+  </div>
+  <div class="card">
+    <h3>✅ Tarefas</h3>
+    <input id="novaTarefa" placeholder="Nova tarefa...">
+    <button onclick="addTarefa()" style="width:100%;margin-top:6px">Adicionar</button>
+    <div id="listaTarefas"></div>
+  </div>
+  <button onclick="limpar()" style="background:#ffffff22;color:#fff">Limpar conversa</button>
+</aside>
+<main>
+  <header>
+    <div><button onclick="document.getElementById('side').classList.toggle('open')" style="background:#13244F;color:#fff">☰</button> <b>ATENA</b> <span class="small">• online</span></div>
+    <div class="small" id="status">Memória local ativa</div>
+  </header>
+  <div id="chat"></div>
+  <div id="composer">
+    <input id="msg" placeholder="Fala comigo..." onkeydown="if(event.key==='Enter') enviar()">
+    <button onclick="enviar()">Enviar ✨</button>
+  </div>
+</main>
+<script>
+let memoria = localStorage.getItem('atena_memoria') || '';
+let tarefas = JSON.parse(localStorage.getItem('atena_tarefas') || '[]');
+let historico = JSON.parse(localStorage.getItem('atena_chat') || '[]');
+document.getElementById('memoria').value = memoria;
+document.getElementById('apiKey').value = localStorage.getItem('atena_key') || '';
+function salvarMemoria(){
+  memoria = document.getElementById('memoria').value;
+  localStorage.setItem('atena_memoria', memoria);
+  alert('Memória da ATENA salva!');
+  addMsg('ai','Memória atualizada. Vou lembrar disso nas nossas conversas.');
+}
+function addTarefa(){
+  let v = document.getElementById('novaTarefa').value.trim();
+  if(!v) return;
+  tarefas.push({texto:v, feita:false});
+  localStorage.setItem('atena_tarefas', JSON.stringify(tarefas));
+  document.getElementById('novaTarefa').value='';
+  renderTarefas();
+  addMsg('ai', `Anotei: "${v}". Quer que eu organize isso no seu planejamento de hoje?`);
+}
+function renderTarefas(){
+  document.getElementById('listaTarefas').innerHTML = tarefas.map((t,i)=>`<div class="task"><span>${t.feita?'✅ ':''}${t.texto}</span><span onclick="tarefas[${i}].feita=!tarefas[${i}].feita;localStorage.setItem('atena_tarefas',JSON.stringify(tarefas));renderTarefas()" style="cursor:pointer">✔️</span></div>`).join('') || '<p class="small">Nenhuma tarefa ainda.</p>';
+}
+renderTarefas();
+function addMsg(tipo, texto){
+  let d = document.createElement('div');
+  d.className = 'msg '+tipo;
+  d.innerText = texto;
+  document.getElementById('chat').appendChild(d);
+  document.getElementById('chat').scrollTop = 99999;
+  historico.push({tipo, texto});
+  localStorage.setItem('atena_chat', JSON.stringify(historico.slice(-100)));
+}
+historico.forEach(h=>{let d=document.createElement('div');d.className='msg '+h.tipo;d.innerText=h.texto;document.getElementById('chat').appendChild(d)});
+if(historico.length===0) addMsg('ai','Olá, eu sou a ATENA. ✨\n\nVim pra te ajudar a organizar a mente, os estudos e a rotina, com calma e sem pressão.\n\nMe conta: como você está hoje e o que a gente resolve primeiro?');
+async function enviar(){
+  let inp = document.getElementById('msg');
+  let texto = inp.value.trim(); if(!texto) return;
+  inp.value='';
+  addMsg('user', texto);
+  let key = document.getElementById('apiKey').value.trim();
+  localStorage.setItem('atena_key', key);
+  if(key){
+    try{
+      document.getElementById('status').innerText='ATENA pensando...';
+      let system = `Você é ATENA, assistente pessoal elegante, calma, inteligente, em português brasileiro. Ajude a usuária ambivertida, organizada, ansiosa, a diminuir sobrecarga mental. Não faça elogios artificiais. Use memória: ${memoria}. Tarefas atuais: ${tarefas.map(t=>t.texto).join(', ')}. Seja acolhedora, clara, prática. Não finja ser humana.`;
+      let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({system_instruction:{parts:[{text:system}]}, contents:[{parts:[{text:texto}]}]})
+      });
+      let data = await res.json();
+      let resposta = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Tive um probleminha pra conectar. Verifica sua chave e tenta de novo?';
+      addMsg('ai', resposta);
+    }catch(e){ addMsg('ai','Não consegui conectar no Gemini agora. Quer que eu te ajude no modo local mesmo?'); }
+    document.getElementById('status').innerText='Memória local ativa • Gemini conectado';
+  } else {
+    setTimeout(()=>{
+      let t = texto.toLowerCase();
+      let r = '';
+      if(t.includes('prompt')) r = 'Vamos montar seu prompt juntas? Me fala: 1) Pra qual IA é? 2) O que você quer que ela faça? 3) Como deve ser a resposta? Eu já monto o prompt perfeito pra você.';
+      else if(t.includes('tarefa')||t.includes('estudar')||t.includes('prova')) r = 'Vamos dividir isso em passos pequenos pra não sobrecarregar. Qual é a tarefa mais urgente? Me fala o prazo que eu monto um plano de hoje pra você, com pausas.';
+      else if(t.includes('ansiosa')||t.includes('ansiedade')||t.includes('cansada')||t.includes('triste')) r = 'Respira comigo um segundo. Você não precisa resolver tudo agora. Me fala só uma coisa que está pesando mais, que a gente resolve só essa. Você já superou muita coisa, lembra?';
+      else if(t.includes('quem é')||t.includes('memória')||t.includes('lembra')) r = 'Isso que eu lembro de você: ' + (memoria || 'ainda não me contou muito, mas quando você salvar na Memória ao lado, eu vou lembrar sempre.') + ' Quer atualizar?';
+      else r = 'Entendi. Anotei isso na nossa conversa. Quer que eu transforme isso em: 1) um plano de estudos, 2) uma tarefa, ou 3) um prompt pronto? Me fala qual que eu já faço.';
+      addMsg('ai', r);
+    }, 600);
+  }
+}
+function limpar(){ if(confirm('Limpar conversa? Sua memória e tarefas ficam salvas.')){ localStorage.removeItem('atena_chat'); location.reload(); } }
+</script>
+</body>
+</html>
