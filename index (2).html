@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050A1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ATENA 2.0 • Assistente Pessoal</title>
+<style>
+  :root {
+    --bg-deep: #050A1A;
+    --bg-panel: #09132E;
+    --bg-card: #0F1E45;
+    --bg-input: #070E24;
+    --gold: #D4AF37;
+    --gold-light: #F7DF8B;
+    --blue-tech: #3B82F6;
+    --text-main: #EEF3FF;
+    --text-muted: #8FA3CC;
+    --border: rgba(212, 175, 55, 0.22);
+    --border-soft: rgba(255, 255, 255, 0.08);
+    --danger: #EF4444;
+    --success: #10B981;
+  }
+
+  * { box-sizing: border-box; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg-deep); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Header Superior */
+  header {
+    background: rgba(9, 19, 46, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .orb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle, var(--gold-light), var(--gold));
+    box-shadow: 0 0 12px var(--gold);
+    animation: pulse 3s infinite ease-in-out;
+  }
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: 0.75; } }
+  .brand-title { font-weight: 800; letter-spacing: 3px; color: var(--gold); font-size: 18px; }
+  .brand-sub { font-size: 11px; color: var(--text-muted); display: block; letter-spacing: 0.5px; }
+  .icon-btn {
+    background: var(--bg-card); border: 1px solid var(--border-soft); color: var(--text-main);
+    padding: 8px 11px; border-radius: 10px; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* Views Container */
+  .view { display: none; flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 24px; flex-direction: column; gap: 14px; }
+  .view.active { display: flex; }
+  #view-chat { padding: 0; overflow: hidden; }
+
+  /* Chat Area */
+  #chat-messages {
+    flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    scroll-behavior: smooth;
+  }
+  .msg {
+    max-width: 86%; padding: 12px 15px; border-radius: 18px; line-height: 1.55; font-size: 14.5px;
+    word-wrap: break-word; animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #C9A227, #E5C158);
+    color: #060D21; font-weight: 500; border-bottom-right-radius: 4px;
+  }
+  .msg.ai {
+    align-self: flex-start;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+  .msg.system-action {
+    align-self: center;
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    color: #93C5FD;
+    font-size: 12.5px;
+    padding: 7px 12px;
+    border-radius: 20px;
+  }
+  .msg pre { background: #040814; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; border: 1px solid var(--border-soft); }
+  .msg code { font-family: monospace; color: var(--gold-light); }
+  .msg strong { color: var(--gold-light); }
+  .msg.user strong { color: #050A1A; }
+
+  /* Attachment Preview Bar */
+  #file-preview-bar {
+    display: none; padding: 8px 14px; background: var(--bg-panel); border-top: 1px solid var(--border-soft);
+    align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--gold-light);
+  }
+
+  /* Composer */
+  #composer-wrap {
+    background: var(--bg-panel); border-top: 1px solid var(--border); padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .quick-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .quick-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    background: var(--bg-card); border: 1px solid var(--border-soft); color: var(--text-muted);
+    padding: 5px 10px; border-radius: 14px; font-size: 12px; white-space: nowrap; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--gold); color: var(--gold-light); }
+  .composer-row { display: flex; gap: 8px; align-items: flex-end; }
+  #msg-input {
+    flex: 1; background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main);
+    border-radius: 14px; padding: 11px 13px; font-size: 14.5px; resize: none; max-height: 110px; outline: none;
+  }
+  #msg-input:focus { border-color: var(--gold); }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    color: #050A1A; font-weight: 700; border: none; border-radius: 12px; padding: 11px 15px; cursor: pointer;
+  }
+  .btn-gold:disabled { opacity: 0.5; }
+
+  /* Bottom Navigation Bar (Mobile First) */
+  nav.bottom-nav {
+    background: var(--bg-panel); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px;
+  }
+  .nav-item {
+    background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column;
+    align-items: center; gap: 3px; font-size: 10.5px; padding: 6px 2px; cursor: pointer;
+  }
+  .nav-item.active { color: var(--gold-light); font-weight: 600; }
+  .nav-icon { font-size: 18px; }
+
+  /* Cards & Forms */
+  .card { background: var(--bg-panel); border: 1px solid var(--border-soft); border-radius: 16px; padding: 14px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; }
+  input, select, textarea {
+    width: 100%; background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main);
+    padding: 10px; border-radius: 10px; font-size: 14px; margin-bottom: 8px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 8px; background: rgba(212, 175, 55, 0.15); color: var(--gold-light); }
+  .badge.alta { background: rgba(239, 68, 68, 0.2); color: #FCA5A5; }
+  .badge.media { background: rgba(59, 130, 246, 0.2); color: #93C5FD; }
+  .list-item {
+    background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 12px;
+    padding: 11px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  }
+  .list-item.done { opacity: 0.55; text-decoration: line-through; }
+  .small-muted { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+  .btn-outline { background: transparent; border: 1px solid var(--gold); color: var(--gold-light); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 13px; }
+  .btn-danger { background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.4); color: #FCA5A5; padding: 6px 9px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+
+  /* Drawer Histórico de Chats */
+  #drawer {
+    position: fixed; inset: 0; background: rgba(2, 5, 14, 0.85); z-index: 50; display: none;
+  }
+  #drawer.open { display: flex; }
+  .drawer-content {
+    width: 82%; max-width: 320px; background: var(--bg-panel); height: 100%; padding: 18px;
+    border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px;
+  }
+
+  /* Desktop adaptation */
+  @media (min-width: 850px) {
+    body { max-width: 960px; margin: 0 auto; border-left: 1px solid var(--border-soft); border-right: 1px solid var(--border-soft); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <button class="icon-btn" onclick="toggleDrawer()">☰</button>
+    <div class="orb"></div>
+    <div>
+      <span class="brand-title">ATENA</span>
+      <span class="brand-sub" id="header-status">Modo Local • Pronto</span>
+    </div>
+  </div>
+  <div style="display:flex; gap:6px;">
+    <button class="icon-btn" onclick="novoChat()" title="Nova Conversa">+ Chat</button>
+    <button class="icon-btn" onclick="switchTab('config')" title="Configurações">⚙️</button>
+  </div>
+</header>
+
+<!-- TELA 1: CONVERSA -->
+<section id="view-chat" class="view active">
+  <div id="chat-messages"></div>
+
+  <div id="file-preview-bar">
+    <span id="file-preview-name">📎 arquivo.pdf</span>
+    <button onclick="removerAnexo()" style="background:none;border:none;color:#FCA5A5;font-weight:bold;cursor:pointer;">✕</button>
+  </div>
+
+  <div id="composer-wrap">
+    <div class="quick-chips">
+      <button class="chip" onclick="usarPromptRapido('Organize minha rotina de estudos para hoje com base nas minhas tarefas e prazos.')">📅 Organizar hoje</button>
+      <button class="chip" onclick="usarPromptRapido('Ative o Modo Engenharia de Prompts: quero criar um prompt perfeito.')">✨ Criar Prompt</button>
+      <button class="chip" onclick="usarPromptRapido('Estou me sentindo insegura com meus estudos. Me lembre das minhas conquistas reais.')">💛 Apoio & Conquistas</button>
+      <button class="chip" onclick="usarPromptRapido('Gere um relatório semanal honesto com base nas minhas tarefas e evolução registrada.')">📊 Relatório Semanal</button>
+    </div>
+    <div class="composer-row">
+      <input type="file" id="file-input" accept="image/*,application/pdf,text/plain,.csv,.md" style="display:none" onchange="handleFileSelect(event)">
+      <button class="icon-btn" onclick="document.getElementById('file-input').click()" title="Anexar PDF, Foto ou Texto">📎</button>
+      <textarea id="msg-input" rows="1" placeholder="Converse com a Atena ou envie uma foto/PDF..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); enviarMensagem();}"></textarea>
+      <button class="btn-gold" id="btn-send" onclick="enviarMensagem()">➤</button>
+    </div>
+  </div>
+</section>
+
+<!-- TELA 2: TAREFAS & AGENDA -->
+<section id="view-tarefas" class="view">
+  <div class="card">
+    <h3>➕ Nova Tarefa / Compromisso</h3>
+    <input id="t-nome" placeholder="Nome da tarefa ou trabalho...">
+    <div class="row-2">
+      <select id="t-disciplina">
+        <option value="Geral">Geral / Rotina</option>
+        <option value="História">História</option>
+        <option value="Geografia">Geografia</option>
+        <option value="Filosofia">Filosofia</option>
+        <option value="Química">Química</option>
+        <option value="Biologia">Biologia</option>
+        <option value="Matemática">Matemática</option>
+        <option value="Debate contemporâneo">Debate contemporâneo</option>
+        <option value="Redação">Redação</option>
+        <option value="Português">Português</option>
+      </select>
+      <select id="t-prioridade">
+        <option value="Média">Prioridade Média</option>
+        <option value="Alta">Prioridade Alta</option>
+        <option value="Baixa">Prioridade Baixa</option>
+      </select>
+    </div>
+    <div class="row-2">
+      <input type="date" id="t-prazo">
+      <button class="btn-gold" onclick="adicionarTarefaManual()">Salvar Tarefa</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>📋 Minhas Tarefas</span>
+      <select id="t-filtro" onchange="renderTarefas()" style="width:auto;margin:0;padding:4px 8px;font-size:12px;">
+        <option value="todas">Todas</option>
+        <option value="pendentes">Pendentes</option>
+        <option value="concluidas">Concluídas</option>
+        <option value="Alta">Prioridade Alta</option>
+      </select>
+    </h3>
+    <div id="lista-tarefas"></div>
+  </div>
+</section>
+
+<!-- TELA 3: MÓDULO ACADÊMICO & AUTOCONFIANÇA -->
+<section id="view-academico" class="view">
+  <div class="card">
+    <h3>🎓 Disciplinas Cadastradas</h3>
+    <p class="small-muted">Toque em uma disciplina para pedir plano de estudo, revisão ou tirar dúvidas direto no chat.</p>
+    <div id="grid-disciplinas" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+  </div>
+
+  <div class="card">
+    <h3>🏆 Registro de Evidências & Conquistas</h3>
+    <p class="small-muted">Fatos reais do seu esforço e superação. A Atena consulta esta lista quando você precisar lembrar da sua capacidade.</p>
+    <input id="c-texto" placeholder="Ex: Resolvi 15 questões de Química sem desistir...">
+    <button class="btn-gold" style="width:100%" onclick="adicionarConquistaManual()">Registrar Evidência Real</button>
+    <div id="lista-conquistas" style="margin-top:12px;"></div>
+  </div>
+</section>
+
+<!-- TELA 4: MEMÓRIA PRIVADA -->
+<section id="view-memoria" class="view">
+  <div class="card">
+    <h3>
+      <span>🧠 Memória Persistente Estruturada</span>
+      <label style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:4px;">
+        <input type="checkbox" id="mem-ativa" checked onchange="toggleMemoriaAtiva()" style="width:auto;margin:0;"> Ativa
+      </label>
+    </h3>
+    <p class="small-muted">Você controla tudo o que a Atena sabe sobre você. Nada íntimo é salvo sem sua autorização.</p>
+    <select id="m-categoria">
+      <option value="Perfil e Preferências">Perfil e Preferências</option>
+      <option value="Objetivos e Projetos">Objetivos e Projetos</option>
+      <option value="Dificuldades de Aprendizagem">Dificuldades de Aprendizagem</option>
+      <option value="Histórico Acadêmico">Histórico Acadêmico</option>
+      <option value="Informações Autorizadas">Informações Autorizadas</option>
+    </select>
+    <input id="m-conteudo" placeholder="Ex: Prefiro estudar por resumos esquematizados à noite...">
+    <button class="btn-gold" style="width:100%" onclick="adicionarMemoriaManual()">Adicionar à Memória</button>
+  </div>
+
+  <div class="card">
+    <h3>📂 Itens Armazenados</h3>
+    <div id="lista-memorias"></div>
+  </div>
+</section>
+
+<!-- TELA 5: FERRAMENTAS (DOCUMENTOS & RELATÓRIOS) -->
+<section id="view-ferramentas" class="view">
+  <div class="card">
+    <h3>📄 Gerador de Documentos & Exportação</h3>
+    <p class="small-muted">Peça à Atena no chat para redigir um trabalho, resumo ou roteiro de slides, ou cole/edite abaixo para baixar o arquivo real.</p>
+    <input id="doc-titulo" placeholder="Título do documento (ex: Resumo Revolução Francesa)">
+    <textarea id="doc-corpo" rows="7" placeholder="O conteúdo gerado pela Atena aparecerá aqui ou você pode escrever..."></textarea>
+    <div class="row-2">
+      <button class="btn-gold" onclick="baixarDocumento('doc')">Baixar .DOC (Word)</button>
+      <button class="btn-outline" onclick="baixarDocumento('md')">Baixar .MD / Texto</button>
+    </div>
+    <button class="btn-outline" style="width:100%;margin-top:8px;" onclick="imprimirPDF()">🖨️ Salvar / Imprimir como PDF</button>
+  </div>
+
+  <div class="card">
+    <h3>📊 Relatório Semanal de Produtividade</h3>
+    <p class="small-muted">Resumo objetivo sem julgamentos, baseado apenas nos seus registros reais.</p>
+    <button class="btn-gold" style="width:100%" onclick="gerarRelatorioSemanal()">Gerar Relatório Agora</button>
+    <div id="box-relatorio" style="margin-top:10px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;"></div>
+  </div>
+</section>
+
+<!-- TELA 6: CONFIGURAÇÕES & PRIVACIDADE -->
+<section id="view-config" class="view">
+  <div class="card">
+    <h3>🔑 Conexão Oficial Google Gemini</h3>
+    <p class="small-muted">Sua chave fica armazenada exclusivamente no banco interno deste aparelho. Nenhum servidor externo tem acesso.</p>
+    <input type="password" id="cfg-apikey" placeholder="Cole sua API Key do Google AI Studio (AQ... ou AIza...)">
+    <select id="cfg-modelo">
+      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recomendado • Compatível com chaves novas AQ.)</option>
+      <option value="gemini-2.5-flash">gemini-2.5-flash (Legado)</option>
+      <option value="gemini-2.5-pro">gemini-2.5-pro (Raciocínio Profundo)</option>
+    </select>
+    <button class="btn-gold" style="width:100%" onclick="salvarConfiguracoes()">Salvar Configurações</button>
+  </div>
+
+  <div class="card">
+    <h3>🛡️ Privacidade, Backup e Controle de Dados</h3>
+    <p class="small-muted">Exporte todos os seus dados (chats, memórias, tarefas e conquistas) para backup ou migração para a versão Desktop.</p>
+    <div class="row-2">
+      <button class="btn-outline" onclick="exportarTudoJSON()">⬇️ Exportar Backup</button>
+      <button class="btn-outline" onclick="document.getElementById('import-json').click()">⬆️ Restaurar Backup</button>
+      <input type="file" id="import-json" accept=".json" style="display:none" onchange="importarTudoJSON(event)">
+    </div>
+    <button class="btn-danger" style="width:100%;margin-top:12px;" onclick="apagarTodosOsDados()">🗑️ Apagar Todos os Meus Dados</button>
+  </div>
+</section>
+
+<!-- NAVEGAÇÃO INFERIOR -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-chat" onclick="switchTab('chat')"><span class="nav-icon">💬</span><span>Atena</span></button>
+  <button class="nav-item" id="nav-tarefas" onclick="switchTab('tarefas')"><span class="nav-icon">✅</span><span>Tarefas</span></button>
+  <button class="nav-item" id="nav-academico" onclick="switchTab('academico')"><span class="nav-icon">🎓</span><span>Estudos</span></button>
+  <button class="nav-item" id="nav-memoria" onclick="switchTab('memoria')"><span class="nav-icon">🧠</span><span>Memória</span></button>
+  <button class="nav-item" id="nav-ferramentas" onclick="switchTab('ferramentas')"><span class="nav-icon">📄</span><span>Docs</span></button>
+</nav>
+
+<!-- DRAWER DE HISTÓRICO DE CONVERSAS -->
+<div id="drawer" onclick="if(event.target===this) toggleDrawer()">
+  <div class="drawer-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:var(--gold);letter-spacing:2px;">CONVERSAS</strong>
+      <button class="icon-btn" onclick="toggleDrawer()">✕</button>
+    </div>
+    <button class="btn-gold" onclick="novoChat(); toggleDrawer();">+ Nova Conversa</button>
+    <div id="lista-chats" style="flex:1;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. BANCO DE DADOS PERSISTENTE LOCAL (IndexedDB Wrapper)
+// ============================================================================
+const DB_NAME = 'AtenaDB_v2';
+const DB_VERSION = 1;
+let db;
+
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('chats')) d.createObjectStore('chats', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('tarefas')) d.createObjectStore('tarefas', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('memorias')) d.createObjectStore('memorias', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('conquistas')) d.createObjectStore('conquistas', { keyPath: 'id' });
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e);
+  });
+}
+
+const dbOp = (store, mode, callback) => new Promise((resolve, reject) => {
+  const tx = db.transaction(store, mode);
+  const st = tx.objectStore(store);
+  const req = callback(st);
+  req.onsuccess = () => resolve(req.result);
+  req.onerror = () => reject(req.error);
+});
+
+const getAll = (store) => dbOp(store, 'readonly', st => st.getAll());
+const putItem = (store, item) => dbOp(store, 'readwrite', st => st.put(item));
+const deleteItem = (store, id) => dbOp(store, 'readwrite', st => st.delete(id));
+
+// ============================================================================
+// 2. ESTADO GLOBAL & DISCIPLINAS
+// ============================================================================
+const DISCIPLINAS = [
+  'História', 'Geografia', 'Filosofia', 'Química', 'Biologia',
+  'Matemática', 'Debate contemporâneo', 'Redação', 'Português'
+];
+
+let state = {
+  currentChatId: null,
+  chats: [],
+  tarefas: [],
+  memorias: [],
+  conquistas: [],
+  anexoAtual: null, // { name, mimeType, base64 }
+  config: {
+    apiKey: localStorage.getItem('atena_v2_key') || '',
+    modelo: localStorage.getItem('atena_v2_model') || 'gemini-3.5-flash-lite',
+    memoriaAtiva: localStorage.getItem('atena_v2_mem_active') !== 'false'
+  }
+};
+
+// ============================================================================
+// 3. PERSONALIDADE & INSTRUÇÕES DO SISTEMA (PROMPT MESTRE ATENA)
+// ============================================================================
+function buildSystemInstruction() {
+  const memText = state.config.memoriaAtiva && state.memorias.length > 0
+    ? state.memorias.map(m => `- [${m.categoria}]: ${m.conteudo}`).join('\n')
+    : 'Nenhuma memória estruturada registrada ainda.';
+
+  const tarefasPendentes = state.tarefas.filter(t => !t.concluida)
+    .map(t => `- ${t.nome} (${t.disciplina} | Prioridade: ${t.prioridade} | Prazo: ${t.prazo || 'Sem data'})`).join('\n') || 'Nenhuma tarefa pendente.';
+
+  const conquistasText = state.conquistas.map(c => `- ${c.data}: ${c.texto}`).join('\n') || 'Nenhuma conquista registrada ainda.';
+
+  return `Você é ATENA, uma assistente pessoal de inteligência artificial sofisticada, analítica, calma e acolhedora.
+IDIOMA: Português brasileiro refinado, claro e natural.
+
+PERFIL E DIRETRIZES DE COMPORTAMENTO:
+- A usuária é ambivertida, organizada, pensativa e pode sofrer com ansiedade e autocrítica elevada, subestimando suas próprias capacidades.
+- Ajude a reduzir a sobrecarga mental dividindo problemas complexos em passos claros.
+- Seja acolhedora sem ser melodramática ou artificial. Nunca use elogios vazios; use fatos reais.
+- Pense criticamente: evite concordância automática, corrija informações equivocadas com elegância e reconheça incertezas quando não houver dados suficientes.
+- Nunca invente notas, prazos ou dados acadêmicos.
+- Disciplinas cadastradas da usuária: ${DISCIPLINAS.join(', ')}.
+
+CAPACIDADES E USO DE FERRAMENTAS (FUNCTION CALLING):
+Você possui ferramentas reais conectadas ao aplicativo da usuária:
+1. 'criar_tarefa': Use sempre que ela pedir para lembrar de algo, agendar trabalho, prova ou tarefa.
+2. 'salvar_memoria': Use APENAS quando ela autorizar ou pedir explicitamente para guardar uma preferência, dificuldade ou objetivo importante. Nunca salve dados íntimos/sensíveis automaticamente.
+3. 'registrar_conquista': Use quando ela relatar um avanço, nota boa, dificuldade superada ou tarefa difícil concluída (peça confirmação se for algo sutil, ou registre se ela pedir).
+4. 'preparar_documento': Use quando ela pedir para criar um documento, resumo estruturado, redação ou roteiro de apresentação para exportar.
+
+MODO ENGENHARIA DE PROMPTS:
+Quando ela pedir para criar ou melhorar um prompt, analise: intenção, IA de destino, contexto, objetivo, restrições, formato de saída, ambiguidades e entregue o prompt final limpo e pronto para copiar.
+
+CONTEXTO ATUAL DA USUÁRIA (MEMÓRIA PRIVADA):
+${memText}
+
+TAREFAS PENDENTES ATUAIS:
+${tarefasPendentes}
+
+EVIDÊNCIAS DE CONQUISTAS REAIS:
+${conquistasText}`;
+}
+
+// Declaração oficial de ferramentas para o Gemini
+const GEMINI_TOOLS = [{
+  functionDeclarations: [
+    {
+      name: "criar_tarefa",
+      description: "Cria uma tarefa ou compromisso real no painel de tarefas e agenda da usuária.",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          nome: { type: "STRING", description: "Título claro da tarefa" },
+          disciplina: { type: "STRING", description: "Disciplina escolar ou 'Geral'" },
+          prioridade: { type: "STRING", enum: ["Alta", "Média", "Baixa"] },
+          prazo: { type: "STRING", description: "Data no formato YYYY-MM-DD se mencionada, ou vazio" }
+        },
+        required: ["nome", "disciplina", "prioridade"]
+      }
+    },
+    {
+      name: "salvar_memoria",
+      description: "Salva uma informação persistente na memória privada da usuária.",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          categoria: { type: "STRING", enum: ["Perfil e Preferências", "Objetivos e Projetos", "Dificuldades de Aprendizagem", "Histórico Acadêmico", "Informações Autorizadas"] },
+          conteudo: { type: "STRING", description: "Fato objetivo a ser lembrado" }
+        },
+        required: ["categoria", "conteudo"]
+      }
+    },
+    {
+      name: "registrar_conquista",
+      description: "Registra uma evidência real de conquista, progresso ou superação no módulo de autoconfiança.",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          texto: { type: "STRING", description: "Descrição objetiva da conquista ou avanço" }
+        },
+        required: ["texto"]
+      }
+    },
+    {
+      name: "preparar_documento",
+      description: "Envia um texto estruturado para a aba de Documentos da usuária para que ela possa revisar e baixar em Word ou PDF.",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          titulo: { type: "STRING", description: "Título do documento" },
+          conteudo: { type: "STRING", description: "Conteúdo completo formatado do documento" }
+        },
+        required: ["titulo", "conteudo"]
+      }
+    }
+  ]
+}];
+
+// ============================================================================
+// 4. EXECUÇÃO DE FERRAMENTAS REAIS PELO AGENTE
+// ============================================================================
+async function executarFerramenta(call) {
+  const { name, args } = call;
+  if (name === 'criar_tarefa') {
+    const nova = {
+      id: Date.now().toString(),
+      nome: args.nome,
+      disciplina: DISCIPLINAS.includes(args.disciplina) ? args.disciplina : 'Geral',
+      prioridade: args.prioridade || 'Média',
+      prazo: args.prazo || '',
+      concluida: false,
+      criadaEm: new Date().toISOString()
+    };
+    await putItem('tarefas', nova);
+    state.tarefas.push(nova);
+    renderTarefas();
+    appendSystemNotice(`✅ Tarefa registrada: "${nova.nome}" (${nova.disciplina})`);
+    return { status: "sucesso", tarefa: nova };
+  }
+
+  if (name === 'salvar_memoria') {
+    const mem = {
+      id: Date.now().toString(),
+      categoria: args.categoria,
+      conteudo: args.conteudo,
+      data: new Date().toLocaleDateString('pt-BR')
+    };
+    await putItem('memorias', mem);
+    state.memorias.push(mem);
+    renderMemorias();
+    appendSystemNotice(`🧠 Memória salva em [${mem.categoria}]`);
+    return { status: "sucesso", memoria: mem };
+  }
+
+  if (name === 'registrar_conquista') {
+    const conq = {
+      id: Date.now().toString(),
+      texto: args.texto,
+      data: new Date().toLocaleDateString('pt-BR')
+    };
+    await putItem('conquistas', conq);
+    state.conquistas.push(conq);
+    renderConquistas();
+    appendSystemNotice(`🏆 Evidência registrada em Autoconfiança`);
+    return { status: "sucesso", conquista: conq };
+  }
+
+  if (name === 'preparar_documento') {
+    document.getElementById('doc-titulo').value = args.titulo;
+    document.getElementById('doc-corpo').value = args.conteudo;
+    appendSystemNotice(`📄 Documento "${args.titulo}" pronto na aba Docs!`);
+    return { status: "sucesso", mensagem: "Documento carregado no editor de exportação." };
+  }
+
+  return { status: "erro", mensagem: "Ferramenta desconhecida." };
+}
+
+// ============================================================================
+// 5. MOTOR DE CONVERSAÇÃO NATIVO GEMINI (MULTIMODAL + HISTÓRICO + TOOLS)
+// ============================================================================
+async function enviarMensagem() {
+  const input = document.getElementById('msg-input');
+  const texto = input.value.trim();
+  if (!texto && !state.anexoAtual) return;
+
+  const chat = state.chats.find(c => c.id === state.currentChatId);
+  if (!chat) return;
+
+  // Monta mensagem do usuário
+  const userParts = [];
+  if (state.anexoAtual) {
+    userParts.push({
+      inlineData: { mimeType: state.anexoAtual.mimeType, data: state.anexoAtual.base64 }
+    });
+  }
+  if (texto) userParts.push({ text: texto });
+
+  const displayLabel = state.anexoAtual
+    ? `📎 [${state.anexoAtual.name}]\n${texto}`
+    : texto;
+
+  chat.messages.push({ role: 'user', parts: userParts, display: displayLabel });
+  if (chat.messages.length === 1 && texto) {
+    chat.title = texto.slice(0, 34) + (texto.length > 34 ? '...' : '');
+  }
+
+  input.value = '';
+  const anexoUsado = state.anexoAtual;
+  removerAnexo();
+  renderChatMessages();
+  await putItem('chats', chat);
+
+  if (!state.config.apiKey) {
+    const aviso = 'Para ativar minha inteligência completa, análise de arquivos e ferramentas, toque em **⚙️** no topo direito e insira sua **API Key oficial do Google AI Studio**. Seus dados permanecem 100% privados neste dispositivo.';
+    chat.messages.push({ role: 'model', parts: [{ text: aviso }], display: aviso });
+    renderChatMessages();
+    await putItem('chats', chat);
+    return;
+  }
+
+  const btn = document.getElementById('btn-send');
+  btn.disabled = true;
+  document.getElementById('header-status').innerText = 'Atena analisando...';
+
+  try {
+    // Envia até as últimas 16 interações para manter contexto rico sem estourar limites
+    const contentsPayload = chat.messages.slice(-16).map(m => ({
+      role: m.role,
+      parts: m.parts
+    }));
+
+    const candidatosModelo = [state.config.modelo, 'gemini-3.5-flash-lite', 'gemini-3.0-flash', 'gemini-2.5-flash']
+      .filter((v, i, a) => a.indexOf(v) === i);
+
+    let response, data, url;
+    for (const mod of candidatosModelo) {
+      url = `https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${encodeURIComponent(state.config.apiKey)}`;
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
+          contents: contentsPayload,
+          tools: GEMINI_TOOLS,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+        })
+      });
+      data = await response.json();
+      if (response.ok) {
+        if (mod !== state.config.modelo) {
+          state.config.modelo = mod;
+          localStorage.setItem('atena_v2_model', mod);
+          document.getElementById('cfg-modelo').value = mod;
+        }
+        break;
+      }
+      const msgErro = (data.error?.message || '').toLowerCase();
+      if (!msgErro.includes('no longer available') && !msgErro.includes('not found')) {
+        break;
+      }
+    }
+    if (!response.ok) throw new Error(data.error?.message || 'Erro na API do Gemini');
+
+    let candidate = data.candidates?.[0]?.content;
+    if (!candidate) throw new Error('Resposta vazia do modelo.');
+
+    // Verifica se a Atena decidiu executar uma ferramenta real (Function Calling)
+    const functionCalls = candidate.parts?.filter(p => p.functionCall);
+    if (functionCalls && functionCalls.length > 0) {
+      const toolResponses = [];
+      for (const fc of functionCalls) {
+        const result = await executarFerramenta(fc.functionCall);
+        toolResponses.push({
+          functionResponse: {
+            name: fc.functionCall.name,
+            response: result
+          }
+        });
+      }
+
+      // Segunda chamada enviando o resultado da ação para a Atena responder naturalmente
+      contentsPayload.push(candidate);
+      contentsPayload.push({ role: 'user', parts: toolResponses });
+
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
+          contents: contentsPayload,
+          tools: GEMINI_TOOLS
+        })
+      });
+      data = await response.json();
+      candidate = data.candidates?.[0]?.content;
+    }
+
+    const replyText = candidate?.parts?.map(p => p.text).filter(Boolean).join('\n') || 'Ação concluída com sucesso.';
+    chat.messages.push({ role: 'model', parts: [{ text: replyText }], display: replyText });
+    await putItem('chats', chat);
+    renderChatMessages();
+    renderChatList();
+
+  } catch (err) {
+    const errMsg = `Não consegui concluir a conexão agora (${err.message}). Verifique sua chave API nas configurações ou sua conexão.`;
+    chat.messages.push({ role: 'model', parts: [{ text: errMsg }], display: errMsg });
+    renderChatMessages();
+  } finally {
+    btn.disabled = false;
+    document.getElementById('header-status').innerText = 'Online • Privado';
+  }
+}
+
+// ============================================================================
+// 6. UPLOAD E LEITURA DE ARQUIVOS (PDF, IMAGENS, TEXTO)
+// ============================================================================
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 12 * 1024 * 1024) {
+    alert('Por favor, selecione um arquivo de até 12 MB para processamento rápido no celular.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const base64 = reader.result.split(',')[1];
+    state.anexoAtual = {
+      name: file.name,
+      mimeType: file.type || 'application/octet-stream',
+      base64
+    };
+    document.getElementById('file-preview-name').innerText = `📎 ${file.name}`;
+    document.getElementById('file-preview-bar').style.display = 'flex';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removerAnexo() {
+  state.anexoAtual = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-preview-bar').style.display = 'none';
+}
+
+// ============================================================================
+// 7. INTERFACE, FORMATAÇÃO E NAVEGAÇÃO
+// ============================================================================
+function formatMarkdownBasic(text) {
+  let html = text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+  return html;
+}
+
+function renderChatMessages() {
+  const container = document.getElementById('chat-messages');
+  const chat = state.chats.find(c => c.id === state.currentChatId);
+  if (!chat) return;
+  container.innerHTML = chat.messages.map(m => `
+    <div class="msg ${m.role === 'user' ? 'user' : 'ai'}">${formatMarkdownBasic(m.display || '')}</div>
+  `).join('');
+  container.scrollTop = container.scrollHeight;
+}
+
+function appendSystemNotice(text) {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg system-action';
+  div.innerText = text;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`view-${tab}`).classList.add('active');
+  const navBtn = document.getElementById(`nav-${tab}`);
+  if (navBtn) navBtn.classList.add('active');
+}
+
+function toggleDrawer() {
+  document.getElementById('drawer').classList.toggle('open');
+  renderChatList();
+}
+
+function usarPromptRapido(texto) {
+  switchTab('chat');
+  document.getElementById('msg-input').value = texto;
+  enviarMensagem();
+}
+
+// ============================================================================
+// 8. GERENCIAMENTO DE CHATS, TAREFAS, ESTUDOS, MEMÓRIA E DOCS
+// ============================================================================
+async function novoChat() {
+  const chat = {
+    id: Date.now().toString(),
+    title: 'Nova conversa',
+    updatedAt: Date.now(),
+    messages: [{
+      role: 'model',
+      parts: [{ text: 'Olá. Sou a Atena. Estou pronta para organizar seus estudos, analisar arquivos ou estruturar suas ideias com calma e clareza. Por onde gostaria de começar?' }],
+      display: 'Olá. Sou a **Atena**. Estou pronta para organizar seus estudos, analisar arquivos ou estruturar suas ideias com calma e clareza. Por onde gostaria de começar?'
+    }]
+  };
+  state.chats.unshift(chat);
+  state.currentChatId = chat.id;
+  await putItem('chats', chat);
+  renderChatMessages();
+  renderChatList();
+}
+
+function renderChatList() {
+  const el = document.getElementById('lista-chats');
+  el.innerHTML = state.chats.map(c => `
+    <div class="list-item" style="cursor:pointer;border-color:${c.id===state.currentChatId?'var(--gold)':'var(--border-soft)'}" onclick="selecionarChat('${c.id}')">
+      <div style="font-size:13px;">${c.title}</div>
+      <button class="btn-danger" onclick="event.stopPropagation(); excluirChat('${c.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+function selecionarChat(id) {
+  state.currentChatId = id;
+  renderChatMessages();
+  toggleDrawer();
+}
+
+async function excluirChat(id) {
+  await deleteItem('chats', id);
+  state.chats = state.chats.filter(c => c.id !== id);
+  if (state.chats.length === 0) await novoChat();
+  else if (state.currentChatId === id) state.currentChatId = state.chats[0].id;
+  renderChatMessages();
+  renderChatList();
+}
+
+// Tarefas
+async function adicionarTarefaManual() {
+  const nome = document.getElementById('t-nome').value.trim();
+  if (!nome) return;
+  const tarefa = {
+    id: Date.now().toString(),
+    nome,
+    disciplina: document.getElementById('t-disciplina').value,
+    prioridade: document.getElementById('t-prioridade').value,
+    prazo: document.getElementById('t-prazo').value,
+    concluida: false
+  };
+  await putItem('tarefas', tarefa);
+  state.tarefas.push(tarefa);
+  document.getElementById('t-nome').value = '';
+  renderTarefas();
+}
+
+function renderTarefas() {
+  const filtro = document.getElementById('t-filtro').value;
+  let lista = [...state.tarefas];
+  if (filtro === 'pendentes') lista = lista.filter(t => !t.concluida);
+  if (filtro === 'concluidas') lista = lista.filter(t => t.concluida);
+  if (filtro === 'Alta') lista = lista.filter(t => t.prioridade === 'Alta');
+
+  const el = document.getElementById('lista-tarefas');
+  if (lista.length === 0) {
+    el.innerHTML = '<p class="small-muted">Nenhuma tarefa neste filtro.</p>';
+    return;
+  }
+  el.innerHTML = lista.map(t => `
+    <div class="list-item ${t.concluida ? 'done' : ''}">
+      <div>
+        <div style="font-weight:600;font-size:14px;">${t.nome}</div>
+        <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="badge">${t.disciplina}</span>
+          <span class="badge ${t.prioridade.toLowerCase()}">${t.prioridade}</span>
+          ${t.prazo ? `<span class="small-muted">📅 ${t.prazo}</span>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <button class="icon-btn" onclick="toggleTarefa('${t.id}')">${t.concluida ? '↩' : '✓'}</button>
+        <button class="btn-danger" onclick="removerTarefa('${t.id}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function toggleTarefa(id) {
+  const t = state.tarefas.find(x => x.id === id);
+  if (!t) return;
+  t.concluida = !t.concluida;
+  await putItem('tarefas', t);
+  renderTarefas();
+}
+
+async function removerTarefa(id) {
+  await deleteItem('tarefas', id);
+  state.tarefas = state.tarefas.filter(x => x.id !== id);
+  renderTarefas();
+}
+
+// Disciplinas & Conquistas
+function renderDisciplinas() {
+  const el = document.getElementById('grid-disciplinas');
+  el.innerHTML = DISCIPLINAS.map(d => `
+    <button class="chip" onclick="usarPromptRapido('Vamos estudar ${d}. Me pergunte qual tópico estou vendo agora para montarmos um plano objetivo.')">${d}</button>
+  `).join('');
+}
+
+async function adicionarConquistaManual() {
+  const texto = document.getElementById('c-texto').value.trim();
+  if (!texto) return;
+  const item = { id: Date.now().toString(), texto, data: new Date().toLocaleDateString('pt-BR') };
+  await putItem('conquistas', item);
+  state.conquistas.unshift(item);
+  document.getElementById('c-texto').value = '';
+  renderConquistas();
+}
+
+function renderConquistas() {
+  const el = document.getElementById('lista-conquistas');
+  el.innerHTML = state.conquistas.length === 0
+    ? '<p class="small-muted">Nenhuma conquista registrada ainda.</p>'
+    : state.conquistas.map(c => `
+      <div class="list-item">
+        <div>
+          <div style="font-size:13.5px;">${c.texto}</div>
+          <div class="small-muted">${c.data}</div>
+        </div>
+        <button class="btn-danger" onclick="removerConquista('${c.id}')">✕</button>
+      </div>
+    `).join('');
+}
+
+async function removerConquista(id) {
+  await deleteItem('conquistas', id);
+  state.conquistas = state.conquistas.filter(x => x.id !== id);
+  renderConquistas();
+}
+
+// Memória
+async function adicionarMemoriaManual() {
+  const conteudo = document.getElementById('m-conteudo').value.trim();
+  if (!conteudo) return;
+  const mem = {
+    id: Date.now().toString(),
+    categoria: document.getElementById('m-categoria').value,
+    conteudo,
+    data: new Date().toLocaleDateString('pt-BR')
+  };
+  await putItem('memorias', mem);
+  state.memorias.unshift(mem);
+  document.getElementById('m-conteudo').value = '';
+  renderMemorias();
+}
+
+function renderMemorias() {
+  const el = document.getElementById('lista-memorias');
+  el.innerHTML = state.memorias.length === 0
+    ? '<p class="small-muted">Memória limpa. Adicione preferências ou peça à Atena no chat.</p>'
+    : state.memorias.map(m => `
+      <div class="list-item">
+        <div>
+          <span class="badge">${m.categoria}</span>
+          <div style="font-size:13.5px;margin-top:5px;">${m.conteudo}</div>
+        </div>
+        <button class="btn-danger" onclick="removerMemoria('${m.id}')">✕</button>
+      </div>
+    `).join('');
+}
+
+async function removerMemoria(id) {
+  await deleteItem('memorias', id);
+  state.memorias = state.memorias.filter(x => x.id !== id);
+  renderMemorias();
+}
+
+function toggleMemoriaAtiva() {
+  state.config.memoriaAtiva = document.getElementById('mem-ativa').checked;
+  localStorage.setItem('atena_v2_mem_active', state.config.memoriaAtiva);
+}
+
+// Documentos e Relatórios
+function baixarDocumento(ext) {
+  const titulo = document.getElementById('doc-titulo').value.trim() || 'Documento_Atena';
+  const corpo = document.getElementById('doc-corpo').value;
+  if (!corpo.trim()) { alert('O conteúdo do documento está vazio.'); return; }
+
+  let blob;
+  if (ext === 'doc') {
+    const htmlDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><title>${titulo}</title></head><body style="font-family:Arial,sans-serif;line-height:1.6;"><h1>${titulo}</h1><div>${corpo.replace(/\n/g,'<br>')}</div></body></html>`;
+    blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+  } else {
+    blob = new Blob([`# ${titulo}\n\n${corpo}`], { type: 'text/plain;charset=utf-8' });
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${titulo.replace(/[^a-z0-9]/gi, '_')}.${ext}`;
+  a.click();
+}
+
+function imprimirPDF() {
+  const titulo = document.getElementById('doc-titulo').value.trim() || 'Documento ATENA';
+  const corpo = document.getElementById('doc-corpo').value;
+  if (!corpo.trim()) { alert('O conteúdo do documento está vazio.'); return; }
+  const win = window.open('', '_blank');
+  win.document.write(`<html><head><title>${titulo}</title><style>body{font-family:Georgia,serif;padding:40px;line-height:1.6;color:#111}h1{border-bottom:1px solid #ccc;padding-bottom:10px}</style></head><body><h1>${titulo}</h1><div>${corpo.replace(/\n/g,'<br>')}</div></body></html>`);
+  win.document.close();
+  win.print();
+}
+
+function gerarRelatorioSemanal() {
+  const concluidas = state.tarefas.filter(t => t.concluida);
+  const pendentes = state.tarefas.filter(t => !t.concluida);
+  const box = document.getElementById('box-relatorio');
+
+  if (state.tarefas.length === 0 && state.conquistas.length === 0) {
+    box.innerText = 'Ainda não há registros suficientes esta semana para gerar indicadores reais. Cadastre suas tarefas ou conquistas para acompanharmos juntas.';
+    return;
+  }
+
+  box.innerText = `RELATÓRIO DE ACOMPANHAMENTO • ${new Date().toLocaleDateString('pt-BR')}
+• Tarefas concluídas: ${concluidas.length}
+• Tarefas pendentes: ${pendentes.length}
+• Evidências de conquista registradas: ${state.conquistas.length}
+
+PENDÊNCIAS PRIORITÁRIAS:
+${pendentes.map(t => `- [${t.disciplina}] ${t.nome} (${t.prioridade})`).join('\n') || 'Nenhuma pendência no momento.'}
+
+Nota da Atena: Seu progresso é construído passo a passo, não pela perfeição imediata.`;
+}
+
+// Configurações & Backup
+function salvarConfiguracoes() {
+  const key = document.getElementById('cfg-apikey').value.trim();
+  const modelo = document.getElementById('cfg-modelo').value;
+  state.config.apiKey = key;
+  state.config.modelo = modelo;
+  localStorage.setItem('atena_v2_key', key);
+  localStorage.setItem('atena_v2_model', modelo);
+  document.getElementById('header-status').innerText = key ? 'Online • Privado' : 'Modo Local • Sem Chave';
+  alert('Configurações salvas com segurança neste dispositivo.');
+  switchTab('chat');
+}
+
+async function exportarTudoJSON() {
+  const backup = {
+    versao: 'ATENA_2.0',
+    exportadoEm: new Date().toISOString(),
+    chats: state.chats,
+    tarefas: state.tarefas,
+    memorias: state.memorias,
+    conquistas: state.conquistas
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ATENA_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+async function importarTudoJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const data = JSON.parse(text);
+  for (const c of (data.chats || [])) await putItem('chats', c);
+  for (const t of (data.tarefas || [])) await putItem('tarefas', t);
+  for (const m of (data.memorias || [])) await putItem('memorias', m);
+  for (const q of (data.conquistas || [])) await putItem('conquistas', q);
+  alert('Backup restaurado com sucesso! Recarregando...');
+  location.reload();
+}
+
+async function apagarTodosOsDados() {
+  if (!confirm('Tem certeza? Isso apagará permanentemente suas conversas, memórias, tarefas e conquistas deste dispositivo.')) return;
+  indexedDB.deleteDatabase(DB_NAME);
+  localStorage.clear();
+  location.reload();
+}
+
+// ============================================================================
+// 9. INICIALIZAÇÃO DO SISTEMA
+// ============================================================================
+window.addEventListener('DOMContentLoaded', async () => {
+  await initDB();
+  state.chats = await getAll('chats');
+  state.tarefas = await getAll('tarefas');
+  state.memorias = await getAll('memorias');
+  state.conquistas = await getAll('conquistas');
+
+  document.getElementById('cfg-apikey').value = state.config.apiKey;
+  document.getElementById('cfg-modelo').value = state.config.modelo;
+  document.getElementById('mem-ativa').checked = state.config.memoriaAtiva;
+  document.getElementById('header-status').innerText = state.config.apiKey ? 'Online • Privado' : 'Modo Local • Configure a Chave';
+
+  renderDisciplinas();
+  renderTarefas();
+  renderMemorias();
+  renderConquistas();
+
+  if (state.chats.length === 0) {
+    await novoChat();
+  } else {
+    state.currentChatId = state.chats[0].id;
+    renderChatMessages();
+  }
+});
+</script>
+</body>
+</html>
